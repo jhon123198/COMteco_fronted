@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Completo - Sistema ESCADA ESP32</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .test-result { margin: 10px 0; padding: 10px; border-radius: 5px; }
+        .success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .info { background-color: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        .loading { background-color: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <h1 class="text-center mb-4">🧪 Test Completo - Sistema ESCADA ESP32</h1>
+        
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>🔗 Tests de APIs</h5>
+                    </div>
+                    <div class="card-body">
+                        <button class="btn btn-primary mb-3" onclick="ejecutarTestsAPIs()">Ejecutar Tests APIs</button>
+                        <div id="resultados-apis"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>📊 Tests de Frontend</h5>
+                    </div>
+                    <div class="card-body">
+                        <button class="btn btn-success mb-3" onclick="ejecutarTestsFrontend()">Ejecutar Tests Frontend</button>
+                        <div id="resultados-frontend"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>🌐 Test WebSocket</h5>
+                    </div>
+                    <div class="card-body">
+                        <button class="btn btn-warning mb-3" onclick="testWebSocket()">Test WebSocket</button>
+                        <div id="resultados-websocket"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>🔄 Test Completo del Sistema</h5>
+                    </div>
+                    <div class="card-body">
+                        <button class="btn btn-danger mb-3" onclick="ejecutarTestCompleto()">🚀 EJECUTAR TEST COMPLETO</button>
+                        <div id="resultados-completo"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Función para mostrar resultados
+        function mostrarResultado(contenedor, mensaje, tipo) {
+            const div = document.createElement('div');
+            div.className = `test-result ${tipo}`;
+            div.innerHTML = mensaje;
+            document.getElementById(contenedor).appendChild(div);
+        }
+
+        // Test de APIs
+        async function ejecutarTestsAPIs() {
+            const contenedor = 'resultados-apis';
+            document.getElementById(contenedor).innerHTML = '';
+            
+            const apis = [
+                { url: '/ESCADA_ESP32/api/obtener_umbrales.php', nombre: 'Umbrales' },
+                { url: '/ESCADA_ESP32/api/listar_bases.php', nombre: 'Listar Bases' },
+                { url: '/ESCADA_ESP32/api/api.php', nombre: 'API Principal' },
+                { url: '/ESCADA_ESP32/api/detalles_nodo.php?base=BASE1', nombre: 'Detalles Nodo' },
+                { url: '/ESCADA_ESP32/api/debug_puertas.php', nombre: 'Debug Puertas' }
+            ];
+
+            for (const api of apis) {
+                mostrarResultado(contenedor, `🔄 Probando ${api.nombre}...`, 'loading');
+                
+                try {
+                    const response = await fetch(api.url);
+                    const contentType = response.headers.get('content-type');
+                    
+                    if (response.ok) {
+                        if (contentType && contentType.includes('application/json')) {
+                            const data = await response.json();
+                            mostrarResultado(contenedor, `✅ ${api.nombre}: OK (JSON válido)`, 'success');
+                        } else {
+                            mostrarResultado(contenedor, `✅ ${api.nombre}: OK (${response.status})`, 'success');
+                        }
+                    } else {
+                        mostrarResultado(contenedor, `❌ ${api.nombre}: Error ${response.status}`, 'error');
+                    }
+                } catch (error) {
+                    mostrarResultado(contenedor, `❌ ${api.nombre}: ${error.message}`, 'error');
+                }
+            }
+        }
+
+        // Test de Frontend
+        async function ejecutarTestsFrontend() {
+            const contenedor = 'resultados-frontend';
+            document.getElementById(contenedor).innerHTML = '';
+            
+            // Test 1: Verificar carga de Bootstrap
+            try {
+                if (typeof bootstrap !== 'undefined') {
+                    mostrarResultado(contenedor, '✅ Bootstrap: Cargado correctamente', 'success');
+                } else {
+                    mostrarResultado(contenedor, '⚠️ Bootstrap: No detectado', 'info');
+                }
+            } catch (e) {
+                mostrarResultado(contenedor, '⚠️ Bootstrap: Error en detección', 'info');
+            }
+
+            // Test 2: Verificar archivos CSS
+            const cssFiles = ['/ESCADA_ESP32/css/style.css'];
+            for (const css of cssFiles) {
+                try {
+                    const response = await fetch(css);
+                    if (response.ok) {
+                        mostrarResultado(contenedor, `✅ CSS: ${css} disponible`, 'success');
+                    } else {
+                        mostrarResultado(contenedor, `❌ CSS: ${css} no encontrado`, 'error');
+                    }
+                } catch (error) {
+                    mostrarResultado(contenedor, `❌ CSS: Error cargando ${css}`, 'error');
+                }
+            }
+
+            // Test 3: Verificar archivos JS
+            const jsFiles = ['/ESCADA_ESP32/js/main_optimized_fixed.js'];
+            for (const js of jsFiles) {
+                try {
+                    const response = await fetch(js);
+                    if (response.ok) {
+                        mostrarResultado(contenedor, `✅ JS: ${js} disponible`, 'success');
+                    } else {
+                        mostrarResultado(contenedor, `❌ JS: ${js} no encontrado`, 'error');
+                    }
+                } catch (error) {
+                    mostrarResultado(contenedor, `❌ JS: Error cargando ${js}`, 'error');
+                }
+            }
+
+            // Test 4: Simulación de carga de umbrales
+            try {
+                const response = await fetch('/ESCADA_ESP32/api/obtener_umbrales.php');
+                if (response.ok) {
+                    const umbrales = await response.json();
+                    mostrarResultado(contenedor, '✅ Frontend: Umbrales se pueden cargar desde JS', 'success');
+                } else {
+                    mostrarResultado(contenedor, '❌ Frontend: Error cargando umbrales', 'error');
+                }
+            } catch (error) {
+                mostrarResultado(contenedor, `❌ Frontend: ${error.message}`, 'error');
+            }
+        }
+
+        // Test WebSocket
+        function testWebSocket() {
+            const contenedor = 'resultados-websocket';
+            document.getElementById(contenedor).innerHTML = '';
+            
+            mostrarResultado(contenedor, '🔄 Intentando conectar a WebSocket...', 'loading');
+            
+            try {
+                const ws = new WebSocket('ws://localhost:8080');
+                
+                ws.onopen = function() {
+                    mostrarResultado(contenedor, '✅ WebSocket: Conexión establecida', 'success');
+                    ws.close();
+                };
+                
+                ws.onerror = function() {
+                    mostrarResultado(contenedor, '❌ WebSocket: Error de conexión (¿Servidor iniciado?)', 'error');
+                };
+                
+                ws.onclose = function() {
+                    mostrarResultado(contenedor, 'ℹ️ WebSocket: Conexión cerrada', 'info');
+                };
+                
+                // Timeout después de 5 segundos
+                setTimeout(() => {
+                    if (ws.readyState === WebSocket.CONNECTING) {
+                        ws.close();
+                        mostrarResultado(contenedor, '⚠️ WebSocket: Timeout - Servidor no responde', 'info');
+                    }
+                }, 5000);
+                
+            } catch (error) {
+                mostrarResultado(contenedor, `❌ WebSocket: ${error.message}`, 'error');
+            }
+        }
+
+        // Test completo del sistema
+        async function ejecutarTestCompleto() {
+            const contenedor = 'resultados-completo';
+            document.getElementById(contenedor).innerHTML = '';
+            
+            mostrarResultado(contenedor, '🚀 Iniciando test completo del sistema...', 'loading');
+            
+            // Ejecutar todos los tests en secuencia
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            mostrarResultado(contenedor, '1️⃣ Ejecutando tests de APIs...', 'info');
+            await ejecutarTestsAPIs();
+            
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            
+            mostrarResultado(contenedor, '2️⃣ Ejecutando tests de Frontend...', 'info');
+            await ejecutarTestsFrontend();
+            
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            
+            mostrarResultado(contenedor, '3️⃣ Ejecutando test de WebSocket...', 'info');
+            testWebSocket();
+            
+            await new Promise(resolve => setTimeout(resolve, 3000));
+            
+            mostrarResultado(contenedor, '✅ TEST COMPLETO FINALIZADO - Revisa los resultados arriba', 'success');
+        }
+
+        // Auto-ejecutar test básico al cargar la página
+        window.addEventListener('load', function() {
+            console.log('🧪 Página de test cargada correctamente');
+            console.log('📋 Usa los botones para ejecutar las pruebas');
+        });
+    </script>
+</body>
+</html>
